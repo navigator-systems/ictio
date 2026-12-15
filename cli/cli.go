@@ -2,8 +2,6 @@ package cli
 
 import (
 	"context"
-	"fmt"
-	"ictio/config"
 	"ictio/model"
 	"log"
 	"os"
@@ -30,10 +28,7 @@ var testCmd = &cli.Command{
 	Usage:   "Test a model response",
 	Action: func(ctx context.Context, cmd *cli.Command) error {
 		fileName := cmd.Args().Get(0)
-		data, err := config.ReadIctioConfig(fileName)
-		if err != nil {
-			return fmt.Errorf("failed to read config file: %w", err)
-		}
-		return model.ModelTesting(data)
+
+		return model.ExecTest(fileName)
 	},
 }
