@@ -1,10 +1,11 @@
 package model
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
 	"ictio/config"
-
-	"github.com/ardanlabs/kronk/sdk/kronk"
+	"strings"
 )
 
 type ModelData struct {
@@ -18,6 +19,13 @@ type ModelData struct {
 	Stop        []string
 }
 
+type AnswerCheckResult struct {
+	Verdict                string  `json:"verdict"`
+	IsCorrect              bool    `json:"is_correct"`
+	CorrectnessProbability float64 `json:"correctness_probability"`
+	FamiliarityProbability float64 `json:"familiarity_probability"`
+}
+
 func ExecTest(fileName string) error {
 
 	// Read filename first
@@ -26,16 +34,12 @@ func ExecTest(fileName string) error {
 		fmt.Println(err)
 		return err
 	}
-	var krn *kronk.Kronk
-	if data.OneModel != "" {
-		krn, err = setupKronk(data.OneModel)
 
-		if err != nil {
-			return err
-		}
+	endpoint := strings.TrimSpace(data.OneModelURL)
+	if endpoint == "" && data.OneModel == "" {
+		return errors.New("decision model URL is required when using a decision model")
 	}
 
-	var decisionResult AnswerCheckResult
 	for k, v := range data.Prompts {
 		fmt.Printf("Testing prompt: %s\n", k)
 		modelResult, err := modelTesting(v.Prompt, ModelData{
@@ -51,51 +55,39 @@ func ExecTest(fileName string) error {
 		if err != nil {
 			return err
 		}
-		if data.OneModel != "" {
-			decisionResult, err = decision(krn, v.Prompt, v.ExpectedAnswer, modelResult.Response)
+		var decisionResult any = AnswerCheckResult{}
+		if endpoint != "" {
+			decisionModel := data.OneModel
+			if strings.TrimSpace(decisionModel) == "" {
+				decisionModel = data.Model
+			}
+			decisionResult, err = decisionEndpoint(
+				endpoint,
+				data.OneModelAPIKey,
+				decisionModel,
+				v.Prompt,
+				v.ExpectedAnswer,
+				modelResult.Response,
+			)
 			if err != nil {
 				return err
 			}
+			if err := prettyPrint(decisionResult); err != nil {
+				return err
+			}
 		}
-
-		fmt.Printf("Decision result: %+v\n", decisionResult)
 
 	}
 
-	/*
-
-
-		if oneModelSet == oneModelURLSet {
-			return fmt.Errorf("set exactly one of system_one_model or system_one_model_url")
-		}
-
-		if oneModelSet {
-			krn, err := setupKronkandCheck(data.OneModel)
-			if err != nil {
-				return err
-
-			}
-
-			fmt.Println("Kronk setup complete.", krn.SystemInfo())
-		}*/
 	return nil
 }
 
-func setupKronk(oneModel string) (*kronk.Kronk, error) {
-	// Setup kronk first, download model if needed
-	modelKronk, err := installSystem(oneModel)
+func prettyPrint(value any) error {
+	prettyJSON, err := json.MarshalIndent(value, "", "  ")
 	if err != nil {
-		fmt.Println(err)
-		return &kronk.Kronk{}, err
+		return fmt.Errorf("format decision result as JSON: %w", err)
 	}
 
-	// Load the model into kronk
-	krn, err := newKronk(modelKronk)
-	if err != nil {
-		fmt.Println(err)
-		return &kronk.Kronk{}, err
-	}
-	fmt.Println(krn.SystemInfo())
-	return krn, nil
-
+	fmt.Printf("Decision result:\n%s\n", prettyJSON)
+	return nil
 }
