@@ -56,9 +56,8 @@ The command is also available as `t`:
 ./ictio-cli t test.toml
 ```
 
-Use `go run . --help` or `./ictio-cli --help` to see help. The compiled
-executable is named according to the `-o` value; the CLI's help text currently
-uses the name `jrx`.
+Use `go run . --help` or `./ictio-cli --help` to see help. 
+
 
 ## Create a TOML test file
 
@@ -112,7 +111,7 @@ go run . test my-checks.toml
 | `max_tokens` | Maximum number of generated tokens requested. |
 | `seed` | Seed sent with the generation request. |
 | `stop` | Optional list of stop strings. |
-| `system_one_model` | Decision model name. If omitted, `model` is used as the decision model name. |
+| `system_one_model` | Decision model name.  |
 | `system_one_model_url` | Decision endpoint. Set this to enable answer assessment. |
 | `system_one_model_api_key` | Optional Bearer token for the decision endpoint. |
 | `[prompts.<name>].prompt` | Prompt sent to the model under test. |
