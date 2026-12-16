@@ -2,9 +2,10 @@ package cli
 
 import (
 	"context"
-	"ictio/model"
 	"log"
 	"os"
+
+	"github.com/navigator-systems/ictio/model"
 
 	"github.com/urfave/cli/v3"
 )

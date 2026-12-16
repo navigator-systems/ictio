@@ -1,4 +1,4 @@
-module ictio
+module github.com/navigator-systems/ictio
 
 go 1.27.4
 

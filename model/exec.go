@@ -3,10 +3,11 @@ package model
 import (
 	"errors"
 	"fmt"
-	"ictio/config"
 	"os"
 	"strings"
 	"text/tabwriter"
+
+	"github.com/navigator-systems/ictio/config"
 )
 
 type ModelData struct {
@@ -56,6 +57,9 @@ func ExecTest(fileName string) error {
 		if err != nil {
 			return err
 		}
+		if err := printModelMetrics(modelResult); err != nil {
+			return err
+		}
 		var decisionResult any = AnswerCheckResult{}
 		if endpoint != "" {
 			decisionModel := data.OneModel
@@ -73,7 +77,7 @@ func ExecTest(fileName string) error {
 			if err != nil {
 				return err
 			}
-			if err := prettyPrint(decisionResult); err != nil {
+			if err := printAssesment(decisionResult); err != nil {
 				return err
 			}
 		}
@@ -83,7 +87,40 @@ func ExecTest(fileName string) error {
 	return nil
 }
 
-func prettyPrint(value any) error {
+func printModelMetrics(result ModelTestResult) error {
+	var output strings.Builder
+	writer := tabwriter.NewWriter(&output, 0, 0, 2, ' ', 0)
+	if _, err := fmt.Fprintln(writer, "Generation metrics"); err != nil {
+		return fmt.Errorf("write generation metrics title: %w", err)
+	}
+	if _, err := fmt.Fprintln(writer, "Metric\tValue"); err != nil {
+		return fmt.Errorf("write generation metrics header: %w", err)
+	}
+	if _, err := fmt.Fprintf(writer, "Model\t%s\n", result.Model); err != nil {
+		return fmt.Errorf("write generation model: %w", err)
+	}
+	if _, err := fmt.Fprintf(writer, "Token count\t%d\n", result.TokenCount); err != nil {
+		return fmt.Errorf("write generation token count: %w", err)
+	}
+	if _, err := fmt.Fprintf(writer, "Time to first token\t%s\n", result.TTFT); err != nil {
+		return fmt.Errorf("write time to first token: %w", err)
+	}
+	if _, err := fmt.Fprintf(writer, "Generation speed\t%.2f tokens/s\n", result.GenerationSpeed); err != nil {
+		return fmt.Errorf("write generation speed: %w", err)
+	}
+	if _, err := fmt.Fprintf(writer, "Total latency\t%s\n", result.TotalLatency); err != nil {
+		return fmt.Errorf("write total latency: %w", err)
+	}
+	if err := writer.Flush(); err != nil {
+		return fmt.Errorf("format generation metrics: %w", err)
+	}
+	if _, err := fmt.Fprint(os.Stdout, output.String()); err != nil {
+		return fmt.Errorf("print generation metrics: %w", err)
+	}
+	return nil
+}
+
+func printAssesment(value any) error {
 	table, err := formatDecisionTable(value)
 	if err != nil {
 		return err
