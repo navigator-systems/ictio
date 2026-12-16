@@ -1,7 +1,7 @@
 package main
 
 import (
-	"ictio/cli"
+	"github.com/navigator-systems/ictio/cli"
 )
 
 func main() {
